@@ -118,20 +118,26 @@ vim.lsp.config.pyright = vim.tbl_deep_extend("force", default_config, {
 })
 
 -- ESLint
+-- Capture nvim-lspconfig's on_attach first: it defines :LspEslintFixAll.
+local base_eslint_on_attach = vim.lsp.config.eslint.on_attach
 vim.lsp.config.eslint = vim.tbl_deep_extend("force", default_config, {
     on_attach = function(client, bufnr)
-        vim.notify(client.name)
         client.server_capabilities.documentFormattingProvider = true
+        if base_eslint_on_attach then base_eslint_on_attach(client, bufnr) end
         on_attach(client, bufnr)
     end,
 })
 
 -- TypeScript
+-- Capture nvim-lspconfig's on_attach first: it defines :LspTypescriptSourceAction
+-- and :LspTypescriptGoToSourceDefinition.
+local base_ts_on_attach = vim.lsp.config.ts_ls.on_attach
 vim.lsp.config.ts_ls = vim.tbl_deep_extend("force", default_config, {
     on_attach = function(client, bufnr)
         if client.name == "ts_ls" then
             client.server_capabilities.documentFormattingProvider = false
         end
+        if base_ts_on_attach then base_ts_on_attach(client, bufnr) end
         on_attach(client, bufnr)
     end,
 })

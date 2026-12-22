@@ -23,15 +23,6 @@ require("lazy").setup({
     },
 
     "smartpde/telescope-recent-files",
-    {
-        "codegik/claude-chat.nvim",
-        cmd = { "ClaudeChat", "ClaudeChatReset", "ClaudeChatFile", "ClaudeChatContinue", "ClaudeChatSessions" },
-        keys = {
-        },
-        config = function()
-          require("claude-chat").setup()
-        end,
-      },
 
     {
         'nvim-treesitter/nvim-treesitter',
