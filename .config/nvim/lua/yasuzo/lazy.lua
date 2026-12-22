@@ -80,10 +80,13 @@ require("lazy").setup({
             require("auto-save").setup {
                 trigger_events = {
                     immediate_save = { "BufLeave", "FocusLost" },
-                    defer_save = { "InsertLeave", "CursorHold" },
+                    -- TextChangedI restarts the debounce timer on every edit, so the
+                    -- save only lands debounce_delay after the last keystroke, while
+                    -- still in insert mode. CursorHold fired on any idle pause.
+                    defer_save = { "InsertLeave", "TextChangedI", "TextChanged" },
                     cancel_deferred_save = { "InsertEnter" }
                 },
-                debounce_delay = 500
+                debounce_delay = 3000
             }
         end,
     },
