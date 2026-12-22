@@ -1,5 +1,7 @@
 vim.g.mapleader = " "
 
+vim.o.exrc = true
+
 vim.opt.nu = true
 vim.opt.relativenumber = true
 

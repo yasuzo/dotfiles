@@ -1,0 +1,7 @@
+theme = Citruszest
+shell-integration-features = no-title,no-cursor
+background-opacity = 0.90
+background-blur-radius = 32
+shell-integration = detect
+cursor-style = block
+cursor-style-blink = false

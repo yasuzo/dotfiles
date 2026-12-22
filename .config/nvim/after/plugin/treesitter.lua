@@ -6,8 +6,12 @@ require('nvim-treesitter').setup {
 }
 
 -- Install parsers
-require('nvim-treesitter').install({ "typescript", "go", "python", "toml", "yaml", "json", "c", "lua", "vim", "vimdoc",
-    "query", "terraform", "svelte" })
+require('nvim-treesitter').install({
+    "typescript", "go", "python",
+    "toml", "yaml", "json", "c",
+    "lua", "vim", "vimdoc",
+    "query", "terraform", "svelte",
+})
 
 -- Enable highlighting for common filetypes
 vim.api.nvim_create_autocmd('FileType', {
