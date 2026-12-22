@@ -1,5 +1,7 @@
--- Add treesitter parser directory to runtimepath
-vim.opt.runtimepath:append(vim.fn.stdpath("data") .. "/site")
+-- Add treesitter parser directory to runtimepath. Must be prepended: nvim ships
+-- its own queries for c/lua/vim/vimdoc/query/markdown, and appending would let
+-- those shadow the ones nvim-treesitter installs here.
+vim.opt.runtimepath:prepend(vim.fn.stdpath("data") .. "/site")
 
 -- Setup treesitter (optional, using defaults)
 require('nvim-treesitter').setup {
