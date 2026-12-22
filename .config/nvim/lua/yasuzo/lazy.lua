@@ -79,7 +79,7 @@ require("lazy").setup({
         config = function()
             require("auto-save").setup {
                 trigger_events = {
-                    immediate_save = { "BufLeave", "FocusLost" },
+                    immediate_save = { "BufLeave", "FocusLost", "QuitPre", "VimSuspend" },
                     -- TextChangedI restarts the debounce timer on every edit, so the
                     -- save only lands debounce_delay after the last keystroke, while
                     -- still in insert mode. CursorHold fired on any idle pause.
