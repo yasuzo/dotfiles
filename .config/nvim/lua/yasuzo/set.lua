@@ -31,3 +31,11 @@ vim.opt.isfname:append("@-@")
 vim.opt.updatetime = 50
 
 vim.opt.colorcolumn = "120"
+
+-- nvim caps nothing about the LSP log, it only warns past 1 GB, so bound it
+-- ourselves: truncate it at startup, before any client opens it.
+local lsp_log = vim.lsp.log.get_filename()
+local lsp_log_stat = vim.uv.fs_stat(lsp_log)
+if lsp_log_stat and lsp_log_stat.size > 100 * 1024 * 1024 then
+    vim.fn.writefile({}, lsp_log)
+end
