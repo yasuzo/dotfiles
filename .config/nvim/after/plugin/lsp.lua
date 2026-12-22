@@ -12,8 +12,17 @@ require("mason-lspconfig").setup({
         "pyright",
         "yamlls",
         "svelte",
+        "bashls",
     },
 })
+
+-- shellcheck is a tool, not an LSP server, so mason-lspconfig's ensure_installed
+-- cannot cover it. bashls warns on every shell file without it.
+local registry = require("mason-registry")
+local shellcheck_ok, shellcheck = pcall(registry.get_package, "shellcheck")
+if shellcheck_ok and not shellcheck:is_installed() then
+    shellcheck:install()
+end
 
 -- Setup nvim-cmp capabilities
 local cmp_lsp = require("cmp_nvim_lsp")
@@ -134,9 +143,8 @@ vim.lsp.config.eslint = vim.tbl_deep_extend("force", default_config, {
 local base_ts_on_attach = vim.lsp.config.ts_ls.on_attach
 vim.lsp.config.ts_ls = vim.tbl_deep_extend("force", default_config, {
     on_attach = function(client, bufnr)
-        if client.name == "ts_ls" then
-            client.server_capabilities.documentFormattingProvider = false
-        end
+        -- let eslint do the formatting for TypeScript
+        client.server_capabilities.documentFormattingProvider = false
         if base_ts_on_attach then base_ts_on_attach(client, bufnr) end
         on_attach(client, bufnr)
     end,
@@ -153,4 +161,4 @@ vim.lsp.config.gopls = default_config
 vim.lsp.config.svelte = default_config
 
 -- Enable the LSP servers
-vim.lsp.enable({ "lua_ls", "yamlls", "ruff", "pyright", "eslint", "ts_ls", "terraformls", "tflint", "gopls", "svelte" })
+vim.lsp.enable({ "lua_ls", "yamlls", "ruff", "pyright", "eslint", "ts_ls", "terraformls", "tflint", "gopls", "svelte", "bashls" })
