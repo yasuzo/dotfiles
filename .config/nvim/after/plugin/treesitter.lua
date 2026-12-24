@@ -13,11 +13,12 @@ require('nvim-treesitter').install({
     "toml", "yaml", "json", "c",
     "lua", "vim", "vimdoc",
     "query", "terraform", "svelte",
+    "markdown", "markdown_inline",
 })
 
 -- Enable highlighting for common filetypes
 vim.api.nvim_create_autocmd('FileType', {
-    pattern = { 'typescript', 'javascript', 'go', 'python', 'toml', 'yaml', 'json', 'c', 'lua', 'vim', 'terraform', 'svelte' },
+    pattern = { 'typescript', 'javascript', 'go', 'python', 'toml', 'yaml', 'json', 'c', 'lua', 'vim', 'terraform', 'svelte', 'markdown' },
     callback = function()
         vim.treesitter.start()
     end,
