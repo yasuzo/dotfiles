@@ -14,6 +14,7 @@ require('nvim-treesitter').install({
     "lua", "vim", "vimdoc",
     "query", "terraform", "svelte",
     "markdown", "markdown_inline",
+    "html", "latex",
 })
 
 -- Enable highlighting for common filetypes
