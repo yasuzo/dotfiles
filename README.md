@@ -1,31 +1,55 @@
 # dotfiles
 
-Neovim and Ghostty config. Everything lives in `.config/`, and the installer
-symlinks it into place rather than copying, so edits land straight in the repo.
+Neovim and Ghostty config for macOS and Linux. Everything lives in `.config/`,
+and `install.sh` symlinks it into place rather than copying, so edits land
+straight in the repo.
 
-## Install on a fresh macOS machine
+## Install
 
 ```sh
-git clone https://github.com/yasuzo/dotfiles.git ~/Documents/projects/yasuzo.dotfiles
-cd ~/Documents/projects/yasuzo.dotfiles
+git clone https://github.com/yasuzo/dotfiles.git ~/dotfiles
+cd ~/dotfiles
 ./install.sh
 ```
 
-`install.sh` installs Homebrew and the Xcode command line tools if they are
-missing, applies the `Brewfile`, and links `~/.config/nvim` and
-`~/.config/ghostty` at the copies here. Existing configs are moved aside to
-`<path>.bak-<timestamp>`, never overwritten. `--dry-run` prints every action
-without doing anything, `--links-only` skips the packages and just relinks.
+`install.sh` checks that the tools below exist, then links `~/.config/nvim` and
+`~/.config/ghostty` at the copies here. **It never installs anything** — missing
+tools are reported with the install command for your platform, and the script
+exits 1 without touching your config until they are there. Existing configs are
+moved to `<path>.bak-<timestamp>`, never overwritten.
+
+Flags: `--check-only` (report and stop), `--links-only` (skip the check, just
+relink), `--dry-run` (print every action, change nothing).
 
 Then open `nvim` once: lazy.nvim installs the plugins, nvim-treesitter compiles
 the parsers, and mason installs the language servers. It needs network and takes
-a few minutes on a fresh machine. Nothing else is required from you after that.
+a few minutes on a fresh machine.
+
+## Dependencies
+
+Required — nvim cannot finish its first run without them:
+
+| binary | why |
+| --- | --- |
+| `nvim` | the editor being configured |
+| `git` | lazy.nvim clones every plugin |
+| `curl`, `tar` | nvim-treesitter downloads and extracts grammars |
+| `node`, `npm` | mason installs ts_ls, eslint and svelte through npm |
+| `tree-sitter` | nvim-treesitter compiles parsers with it (brew formula: `tree-sitter-cli`) |
+| `rg` | `<leader>ff` and live grep |
+| `cc`/`gcc`/`clang` | parser compilation and npm native modules |
+
+Optional — missing means a degraded feature, not a broken setup:
+
+| binary | why |
+| --- | --- |
+| `fd` | faster listings in telescope-file-browser (falls back to scandir) |
+| `ghostty` | only needed to use the Ghostty config in this repo |
 
 ## Layout
 
 ```
-install.sh                          bootstrap: packages + symlinks
-Brewfile                            every system dependency, with reasons
+install.sh                          dependency check + symlinks
 .config/nvim/init.lua               requires lua/yasuzo
 .config/nvim/lua/yasuzo/lazy.lua    plugin specs (lazy.nvim) + its bootstrap
 .config/nvim/lua/yasuzo/set.lua     options, undodir, LSP log cap
@@ -35,20 +59,20 @@ Brewfile                            every system dependency, with reasons
 .config/ghostty/config.ghostty      Ghostty reads this file by name
 ```
 
-## What installs itself after the bootstrap
+## What installs itself on first launch
 
 - **Plugins** — lazy.nvim, pinned by `lazy-lock.json`. Restore exact versions
   with `:Lazy restore`, see what is behind with `:Lazy check`.
 - **Treesitter parsers** — compiled by nvim-treesitter from the list in
-  `after/plugin/treesitter.lua`. `tree-sitter-cli` is required for this.
+  `after/plugin/treesitter.lua`.
 - **LSP servers and shellcheck** — mason, from `ensure_installed` in
   `after/plugin/lsp.lua` plus the tool block beside it. `:Mason` shows them.
 
 ## Manual, once per machine
 
-- **Nerd Font** — devicons and render-markdown draw their icons from a patched
-  font. The Brewfile installs one; select it with
+- **Nerd Font** — devicons and render-markdown draw icons from a patched font.
+  Install one (`font-jetbrains-mono-nerd-font` on macOS) and select it with
   `font-family = JetBrainsMono Nerd Font` in `.config/ghostty/config.ghostty`.
-- **latex in markdown** — render-markdown can turn latex into unicode if
-  `utftex` (brew `libtexprintf`) and `latex2text` (pipx `pylatexenc`) exist.
-  Optional; `:checkhealth render-markdown` reports whether they are there.
+- **latex in markdown** — render-markdown turns latex into unicode only if
+  `utftex` and `latex2text` exist. Optional; `:checkhealth render-markdown`
+  reports whether they are there.
