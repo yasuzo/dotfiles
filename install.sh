@@ -1,43 +1,29 @@
 #!/usr/bin/env bash
-# Check that this repo's dependencies exist, then link the configs into place.
+# Check that a component's dependencies exist, then link its config into place.
 # Nothing is installed: install what is missing with your own package manager.
 # Works on macOS and Linux.
 #
 # Usage:
-#   ./install.sh              check dependencies, then link the configs
-#   ./install.sh --check-only check dependencies and stop
-#   ./install.sh --links-only skip the check, just link the configs
-#   ./install.sh --dry-run    print every action, change nothing
+#   ./install.sh [component...]  check + link these components (default: all)
+#   ./install.sh --list          show components
+#   ./install.sh --check-only    check only, link nothing
+#   ./install.sh --links-only    link without checking
+#   ./install.sh --dry-run       print every action, change nothing
+#
+# Example: on a server over SSH you want nvim only:
+#   ./install.sh nvim
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+COMPONENTS_ALL=(nvim ghostty)
+SELECTED=()
 DRY_RUN=0
 LINKS_ONLY=0
 CHECK_ONLY=0
+SHOW_LIST=0
 
-for arg in "$@"; do
-    case "$arg" in
-        --dry-run) DRY_RUN=1 ;;
-        --links-only) LINKS_ONLY=1 ;;
-        --check-only) CHECK_ONLY=1 ;;
-        -h | --help)
-            sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
-            exit 0
-            ;;
-        *)
-            printf 'unknown argument: %s\n' "$arg" >&2
-            exit 2
-            ;;
-    esac
-done
-
-case "$(uname -s)" in
-    Darwin) OS=macOS ;;
-    Linux) OS=Linux ;;
-    *) OS=unknown ;;
-esac
-
+usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
 log() { printf '==> %s\n' "$*"; }
 warn() { printf '!!  %s\n' "$*" >&2; }
 run() {
@@ -47,23 +33,118 @@ run() {
         "$@"
     fi
 }
+in_array() {
+    local needle="$1" item
+    shift
+    for item in "$@"; do
+        [[ "$item" == "$needle" ]] && return 0
+    done
+    return 1
+}
 
-# binary (or alternatives, / separated) | what it is for | macOS hint | Linux hint
-REQUIRED=(
-    "nvim|the editor this repo configures|brew install neovim|neovim is packaged as neovim"
-    "git|lazy.nvim clones every plugin with it|brew install git|packaged as git"
-    "curl|nvim-treesitter downloads grammar tarballs|brew install curl|packaged as curl"
-    "tar|nvim-treesitter extracts those tarballs|installed by default|packaged as tar"
-    "node/nodejs|ts_ls, eslint and svelte servers are npm packages|brew install node|packaged as nodejs"
-    "npm|mason installs those servers through npm|comes with node|packaged as npm"
-    "tree-sitter|nvim-treesitter compiles parsers with it|brew install tree-sitter-cli (that formula installs this binary)|packaged as tree-sitter-cli, else cargo install tree-sitter-cli"
-    "rg|<leader>ff and live grep run ripgrep|brew install ripgrep|packaged as ripgrep"
-    "cc/gcc/clang|compiles parsers and npm native modules|xcode-select --install|packaged as build-essential or gcc"
-)
-OPTIONAL=(
-    "fd/fdfind|faster listings in telescope-file-browser|brew install fd|packaged as fd-find or fd"
-    "ghostty|only needed to use the Ghostty config here|brew install --cask ghostty|packaged as ghostty on some distros"
-)
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY_RUN=1 ;;
+        --links-only) LINKS_ONLY=1 ;;
+        --check-only) CHECK_ONLY=1 ;;
+        --list) SHOW_LIST=1 ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        -*)
+            printf 'unknown option: %s\n' "$arg" >&2
+            exit 2
+            ;;
+        *)
+            if in_array "$arg" "${COMPONENTS_ALL[@]}"; then
+                SELECTED+=("$arg")
+            else
+                printf 'unknown component: %s (try --list)\n' "$arg" >&2
+                exit 2
+            fi
+            ;;
+    esac
+done
+
+if ((SHOW_LIST)); then
+    cat <<'EOF'
+components:
+  nvim      Neovim config  -> ~/.config/nvim
+  ghostty   Ghostty config -> ~/.config/ghostty   (skip this on a headless server)
+
+usage: ./install.sh [component...]     default: all of them
+EOF
+    exit 0
+fi
+
+((DRY_RUN)) && log "dry run: nothing will be installed or linked"
+
+if ((${#SELECTED[@]} == 0)); then
+    SELECTED=("${COMPONENTS_ALL[@]}")
+fi
+
+case "$(uname -s)" in
+    Darwin) OS=macOS ;;
+    Linux) OS=Linux ;;
+    *) OS=unknown ;;
+esac
+
+# Per component, two lists of: binary (alternatives / separated) | purpose | macOS hint | Linux hint
+set_deps() {
+    DEP_REQUIRED=()
+    DEP_OPTIONAL=()
+    case "$1" in
+        nvim)
+            DEP_REQUIRED=(
+                "nvim|the editor this config is for|brew install neovim|packaged as neovim"
+                "git|lazy.nvim clones every plugin with it|brew install git|packaged as git"
+                "curl|nvim-treesitter downloads grammar tarballs|brew install curl|packaged as curl"
+                "tar|nvim-treesitter extracts those tarballs|installed by default|packaged as tar"
+                "node/nodejs|ts_ls, eslint and svelte servers are npm packages|brew install node|packaged as nodejs"
+                "npm|mason installs those servers through npm|comes with node|packaged as npm"
+                "tree-sitter|nvim-treesitter compiles parsers with it|brew install tree-sitter-cli (that formula installs this binary)|packaged as tree-sitter-cli, else cargo install tree-sitter-cli"
+                "rg|<leader>ff and live grep run ripgrep|brew install ripgrep|packaged as ripgrep"
+                "cc/gcc/clang|compiles parsers and npm native modules|xcode-select --install|packaged as build-essential or gcc"
+            )
+            DEP_OPTIONAL=(
+                "fd/fdfind|faster listings in telescope-file-browser|brew install fd|packaged as fd-find or fd"
+            )
+            ;;
+        ghostty)
+            DEP_REQUIRED=(
+                "ghostty|the terminal this config is for|brew install --cask ghostty|packaged as ghostty on some distros"
+            )
+            ;;
+    esac
+}
+
+# Per component: one "source|target" line per config to link
+links_for() {
+    case "$1" in
+        nvim) printf '%s|%s\n' "$REPO_DIR/.config/nvim" "$HOME/.config/nvim" ;;
+        ghostty) printf '%s|%s\n' "$REPO_DIR/.config/ghostty" "$HOME/.config/ghostty" ;;
+    esac
+}
+
+next_steps() {
+    case "$1" in
+        nvim)
+            cat <<'EOF'
+  nvim    - open it once. lazy.nvim installs the plugins, nvim-treesitter
+            compiles the parsers, mason installs the LSP servers. Needs
+            network; takes a few minutes on a fresh machine.
+EOF
+            ;;
+        ghostty)
+            cat <<'EOF'
+  ghostty - restart it so it reads the config. Icons in devicons and
+            render-markdown need a Nerd Font, selected with `font-family` in
+            .config/ghostty/config.ghostty.
+EOF
+            ;;
+    esac
+}
 
 missing_required=0
 
@@ -91,14 +172,20 @@ report() {
             Linux) printf '           install: %s\n' "$linux" ;;
             *) printf '           install (macOS): %s\n           install (Linux): %s\n' "$mac" "$linux" ;;
         esac
-        [[ "$kind" == required ]] && missing_required=$((missing_required + 1))
+        if [[ "$kind" == required ]]; then
+            missing_required=$((missing_required + 1))
+        fi
     done
+    return 0
 }
 
 if ((!LINKS_ONLY)); then
-    log "checking dependencies on $OS"
-    report required "${REQUIRED[@]}"
-    report optional "${OPTIONAL[@]}"
+    for component in "${SELECTED[@]}"; do
+        log "checking $component on $OS"
+        set_deps "$component"
+        report required "${DEP_REQUIRED[@]}"
+        report optional "${DEP_OPTIONAL[@]+"${DEP_OPTIONAL[@]}"}"
+    done
     if ((missing_required > 0)); then
         printf '\n'
         warn "$missing_required required tool(s) missing - install them, then re-run this script"
@@ -125,16 +212,13 @@ link() {
     log "linked $dst -> $src"
 }
 
-link "$REPO_DIR/.config/nvim" "$HOME/.config/nvim"
-link "$REPO_DIR/.config/ghostty" "$HOME/.config/ghostty"
+for component in "${SELECTED[@]}"; do
+    while IFS='|' read -r src dst; do
+        link "$src" "$dst"
+    done < <(links_for "$component")
+done
 
-cat <<'EOF'
-
-Next:
-  1. nvim    - open it once. lazy.nvim installs the plugins, nvim-treesitter
-               compiles the parsers, mason installs the LSP servers. Needs
-               network; takes a few minutes on a fresh machine.
-  2. ghostty - restart it so it reads the config.
-  3. font    - icons in devicons and render-markdown need a Nerd Font, selected
-               with `font-family` in .config/ghostty/config.ghostty.
-EOF
+printf '\nNext:\n'
+for component in "${SELECTED[@]}"; do
+    next_steps "$component"
+done

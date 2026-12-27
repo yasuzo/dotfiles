@@ -6,17 +6,21 @@ straight in the repo.
 
 ## Install
 
+Pick the components you want — `nvim`, `ghostty`, or both (the default):
+
 ```sh
 git clone https://github.com/yasuzo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-./install.sh
+./install.sh            # both
+./install.sh nvim       # just Neovim, e.g. on a server you SSH into
+./install.sh --list     # what the components are
 ```
 
-`install.sh` checks that the tools below exist, then links `~/.config/nvim` and
-`~/.config/ghostty` at the copies here. **It never installs anything** — missing
-tools are reported with the install command for your platform, and the script
-exits 1 without touching your config until they are there. Existing configs are
-moved to `<path>.bak-<timestamp>`, never overwritten.
+`install.sh` checks that the selected component's dependencies exist, then
+links its config. **It never installs anything** — missing tools are reported
+with the install command for your platform, and the script exits 1 without
+touching your config until they are there. Existing configs are moved to
+`<path>.bak-<timestamp>`, never overwritten.
 
 Flags: `--check-only` (report and stop), `--links-only` (skip the check, just
 relink), `--dry-run` (print every action, change nothing).
@@ -27,7 +31,7 @@ a few minutes on a fresh machine.
 
 ## Dependencies
 
-Required — nvim cannot finish its first run without them:
+`nvim` — required, the first launch cannot finish without them:
 
 | binary | why |
 | --- | --- |
@@ -39,17 +43,22 @@ Required — nvim cannot finish its first run without them:
 | `rg` | `<leader>ff` and live grep |
 | `cc`/`gcc`/`clang` | parser compilation and npm native modules |
 
-Optional — missing means a degraded feature, not a broken setup:
+`nvim` — optional, missing means a degraded feature, not a broken setup:
 
 | binary | why |
 | --- | --- |
 | `fd` | faster listings in telescope-file-browser (falls back to scandir) |
-| `ghostty` | only needed to use the Ghostty config in this repo |
+
+`ghostty` — required when you select it:
+
+| binary | why |
+| --- | --- |
+| `ghostty` | the terminal this config is for; nothing else in the repo needs it |
 
 ## Layout
 
 ```
-install.sh                          dependency check + symlinks
+install.sh                          dependency check + symlinks, per component
 .config/nvim/init.lua               requires lua/yasuzo
 .config/nvim/lua/yasuzo/lazy.lua    plugin specs (lazy.nvim) + its bootstrap
 .config/nvim/lua/yasuzo/set.lua     options, undodir, LSP log cap
